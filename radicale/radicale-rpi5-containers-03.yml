@@ -1,0 +1,25 @@
+# Radicale on RPi5-Containers-03: the household calendar (CalDAV).
+#
+# The shared calendar is /household/events/ ("Events"). The seats household-eric and
+# household-alicia write to it; the phones read it through DAVx5 and show it in Etar.
+# Home network only. Reached as https://calendar.eric-post.com (Nginx Proxy Manager, internal DNS);
+# direct: http://10.0.0.23:5232.
+#
+# No secret is in this file. Logins live on the Pi, outside this repository:
+#   /srv/radicale/config/users   bcrypt hashes, written by /srv/radicale/set-password.sh
+# Until 2026-12-11 this ran with ntfy in the stack household-events.
+
+services:
+  radicale:
+    image: ghcr.io/kozea/radicale:stable   # follows releases; its "latest" tag is a nightly build
+    container_name: radicale
+    restart: unless-stopped
+    environment:
+      - TZ=America/Los_Angeles
+    volumes:
+      - /srv/radicale/config:/etc/radicale:ro
+      - /srv/radicale/data:/var/lib/radicale
+    ports:
+      - "5232:5232"
+    cpu_shares: 256
+    mem_limit: 256m
