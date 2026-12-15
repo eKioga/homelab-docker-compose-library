@@ -1,0 +1,77 @@
+# Komodo stack `forgejo-runner-deskpost-2` on BazziteTV: a Forgejo Actions runner for Kioga/deskpost-2 only.
+# Written by home-lab-admin, 2026-12-14 (Eric's yes, option B; deskpost-2-lead's letter of 5:49 PM PST).
+# Why: the shared runner (stack `forgejo-bazzite-tv-runner`) has one slot, and a 15-second deskpost-2 check
+# waited behind a 50-minute Kioga/deskpost-private one.
+#
+# Same shape as the shared runner: its own Docker daemon in a sidecar; jobs get no Docker.
+# Registered to the repository Kioga/deskpost-2 ("Create new runner" in its Settings, Actions, Runners).
+# Label `deskpost-linux`, as the shared runner, so the workflows' `runs-on` stay as they are; every
+# deskpost-2 job names its own `container:` image.
+#
+# Secrets: none in this file. The stack's Environment in Komodo holds RUNNER_UUID and RUNNER_TOKEN
+# (see .env.example); compose writes them into the runner's config below.
+# No host folders to make: both volumes are named volumes Docker creates.
+# In Komodo turn OFF Auto Update for this stack, as for the shared runner (a recreate cancels a running job).
+services:
+  dind:
+    image: docker:dind
+    container_name: forgejo-runner-deskpost-2-dind
+    privileged: true                      # required by dind; the jobs themselves are not privileged
+    restart: unless-stopped
+    environment:
+      DOCKER_TLS_CERTDIR: ""              # plain TCP, reachable only on this stack's own network
+    command: ["dockerd", "-H", "tcp://0.0.0.0:2375", "--tls=false"]
+    volumes:
+      - dind:/var/lib/docker
+    deploy:
+      resources:
+        limits:
+          cpus: "4"                       # two small jobs plus the daemon; the shared runner keeps its 12
+          memory: 7g                      # two jobs of 3g + about 1 GB for dockerd
+
+  runner:
+    image: data.forgejo.org/forgejo/runner:13
+    container_name: forgejo-runner-deskpost-2
+    depends_on: [dind]
+    restart: unless-stopped
+    environment:
+      DOCKER_HOST: tcp://dind:2375
+    volumes:
+      - data:/data
+    configs:
+      - source: runner-config
+        target: /etc/forgejo-runner/config.yml
+    command: ["forgejo-runner", "daemon", "--config", "/etc/forgejo-runner/config.yml"]
+
+configs:
+  runner-config:
+    content: |
+      log:
+        level: info
+      runner:
+        file: /data/.runner
+        capacity: 2
+        timeout: 1h
+        labels:
+          - "deskpost-linux:docker://node:24-bookworm"
+      server:
+        connections:
+          forgejo:
+            url: http://10.0.0.7:3100/
+            uuid: ${RUNNER_UUID:?set RUNNER_UUID in the stack's Environment}
+            token: ${RUNNER_TOKEN:?set RUNNER_TOKEN in the stack's Environment}
+      container:
+        network: ""
+        privileged: false
+        options: "--memory=3g --memory-swap=3g --cpus=2"
+        valid_volumes: []
+        docker_host: "-"
+        force_pull: false
+      cache:
+        enabled: true
+        dir: /data/cache
+
+volumes:
+  dind:
+  data:
+# No "ports:" anywhere.
