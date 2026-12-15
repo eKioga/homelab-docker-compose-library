@@ -7,6 +7,11 @@
 #     The example's ${DESKPOST_BIND} is written out, because this stack's Environment stays empty.
 #   - bind mounts in Eric's BazziteTV layout instead of named volumes (Eric, 2026-12-14):
 #     /var/mnt/disk2/docker/deskpost-2/{data,home}, new and empty, owned by 10001:10001 (made by Eric).
+#   - core also writes problem reports to the NAS scratch share (goal E, plan r9, signed 2026-12-14):
+#     /var/mnt/nfs/nas-lab/backups/dev/scratch/deskpost-2-lead/reports at /reports, named by DESKPOST_REPORTS.
+#     No chown: the NAS's access list grants the write (tested as 10001, read-only, 2026-12-14).
+#     Short form on purpose (no create_host_path: false), so a missing folder never blocks the core by itself;
+#     the share sits behind a systemd automount, so a deploy while NAS-LAB is down may still wait or fail (untested).
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -25,7 +30,10 @@ services:
     mem_limit: 512m
     environment:
       WORKER_URL: http://worker:8081
-    volumes: ["/var/mnt/disk2/docker/deskpost-2/data:/data"]
+      DESKPOST_REPORTS: /reports
+    volumes:
+      - /var/mnt/disk2/docker/deskpost-2/data:/data
+      - /var/mnt/nfs/nas-lab/backups/dev/scratch/deskpost-2-lead/reports:/reports
     ports: ["10.0.0.20:8095:8080"]
     healthcheck:
       test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
