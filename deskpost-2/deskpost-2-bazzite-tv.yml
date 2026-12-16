@@ -12,6 +12,12 @@
 #     No chown: the NAS's access list grants the write (tested as 10001, read-only, 2026-12-14).
 #     Short form on purpose (no create_host_path: false), so a missing folder never blocks the core by itself;
 #     the share sits behind a systemd automount, so a deploy while NAS-LAB is down may still wait or fail (untested).
+#   - core also gets DESKPOST_NTFY_PUBLIC, the ntfy address phones use (goal C, plan r10, signed 2026-12-15).
+#   - ntfy (third-party image, pinned by tag and digest) publishes on 10.0.0.20, host port 8096, for Nginx Proxy Manager.
+#     Its two files live in a tmpfs owned by 10001 (Eric's choice, 2026-12-15): a waiting message is lost at restart.
+#     If that tmpfs proves unwritable, the way back is a folder on disk:
+#       sudo install -d -o 10001 -g 10001 -m 0700 /var/mnt/disk2/docker/deskpost-2/ntfy
+#     bind-mounted at /var/lib/ntfy instead.
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -31,6 +37,7 @@ services:
     environment:
       WORKER_URL: http://worker:8081
       DESKPOST_REPORTS: /reports
+      DESKPOST_NTFY_PUBLIC: https://deskpost-notify.eric-post.com
     volumes:
       - /var/mnt/disk2/docker/deskpost-2/data:/data
       - /var/mnt/nfs/nas-lab/backups/dev/scratch/deskpost-2-lead/reports:/reports
@@ -46,6 +53,33 @@ services:
     environment:
       DESKPOST_CORE: http://core:8080
     volumes: ["/var/mnt/disk2/docker/deskpost-2/home:/home/deskpost"]
+  ntfy:
+    <<: *defaults
+    image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+    command: ["serve"]
+    mem_limit: 128m
+    tmpfs:
+      - "/tmp:size=64m,mode=1777"
+      - "/var/lib/ntfy:size=16m,uid=10001,gid=10001,mode=0700"
+    environment:
+      TZ: America/Los_Angeles
+      NTFY_BASE_URL: https://deskpost-notify.eric-post.com
+      NTFY_LISTEN_HTTP: ":8080"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_AUTH_ACCESS: "*:dp-*:rw"
+      NTFY_ENABLE_SIGNUP: "false"
+      NTFY_ENABLE_LOGIN: "false"
+      NTFY_WEB_ROOT: disable
+      NTFY_LOG_LEVEL: error
+    ports: ["10.0.0.20:8096:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]
+      interval: 30s
+      timeout: 5s
 
 networks:
   deskpost: {}
