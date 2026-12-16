@@ -19,6 +19,10 @@
 #     If that tmpfs proves unwritable, the way back is a folder on disk:
 #       sudo install -d -o 10001 -g 10001 -m 0700 /var/mnt/disk2/docker/deskpost-2/ntfy
 #     bind-mounted at /var/lib/ntfy instead.
+#   - core keeps its key for connected services' tokens in a Docker named volume, keys -> /keys (goals J and H,
+#     plan r5; Eric, 2026-12-15: no folder made by hand). Named, unlike the bind mounts above, so it lands under
+#     /var/lib/docker/volumes/ and stays out of Nautical's /var/mnt/disk2/docker/ and every copy of /data.
+#     `docker compose down -v` or a volume prune deletes it: the tokens are then typed again.
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -42,6 +46,7 @@ services:
     volumes:
       - /var/mnt/disk2/docker/deskpost-2/data:/data
       - /var/mnt/nfs/nas-lab/backups/dev/scratch/deskpost-2-lead/reports:/reports
+      - keys:/keys
     ports: ["10.0.0.20:8095:8080"]
     healthcheck:
       test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -84,3 +89,6 @@ services:
 
 networks:
   deskpost: {}
+
+volumes:
+  keys: {}
