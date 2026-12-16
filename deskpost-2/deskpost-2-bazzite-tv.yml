@@ -13,7 +13,8 @@
 #     Short form on purpose (no create_host_path: false), so a missing folder never blocks the core by itself;
 #     the share sits behind a systemd automount, so a deploy while NAS-LAB is down may still wait or fail (untested).
 #   - core also gets DESKPOST_NTFY_PUBLIC, the ntfy address phones use (goal C, plan r10, signed 2026-12-15).
-#   - ntfy (third-party image, pinned by tag and digest) publishes on 10.0.0.20, host port 8096, for Nginx Proxy Manager.
+#   - ntfy (third-party image, pinned by tag and digest) publishes on 10.0.0.20, host port 8097, for Nginx Proxy Manager.
+#     Not 8096: Jellyfin runs with host networking on BazziteTV and holds 8096 (and 8920) itself.
 #     Its two files live in a tmpfs owned by 10001 (Eric's choice, 2026-12-15): a waiting message is lost at restart.
 #     If that tmpfs proves unwritable, the way back is a folder on disk:
 #       sudo install -d -o 10001 -g 10001 -m 0700 /var/mnt/disk2/docker/deskpost-2/ntfy
@@ -75,7 +76,7 @@ services:
       NTFY_ENABLE_LOGIN: "false"
       NTFY_WEB_ROOT: disable
       NTFY_LOG_LEVEL: error
-    ports: ["10.0.0.20:8096:8080"]
+    ports: ["10.0.0.20:8097:8080"]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]
       interval: 30s
