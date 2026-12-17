@@ -40,6 +40,7 @@ services:
     image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
     mem_limit: 512m
     environment:
+      DESKPOST_ORIGIN: https://deskpost.eric-post.com
       WORKER_URL: http://worker:8081
       DESKPOST_REPORTS: /reports
       DESKPOST_NTFY_PUBLIC: https://deskpost-notify.eric-post.com
