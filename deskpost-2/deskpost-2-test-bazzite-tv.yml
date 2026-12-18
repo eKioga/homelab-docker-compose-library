@@ -1,0 +1,83 @@
+# Deskpost 2.0 test site on BazziteTV: Komodo stack `deskpost-2-test` (goal Q, plan r9, row q-test-stack).
+# Scratch data only. Production is the `deskpost-2` stack, file deskpost-2-bazzite-tv.yml beside this one.
+# This file is production's at 688b0db with these differences, and only these:
+#   - core and worker stay on :latest (production moves to :production once those tags exist, row q-production-tag).
+#   - data and home under /var/mnt/disk2/docker/deskpost-2-test/{data,home}, new and empty,
+#     owned by 10001:10001 (made by hand before the first deploy, as production's were).
+#   - core publishes on 10.0.0.20, host port 8098; ntfy on 10.0.0.20, host port 8099.
+#     Taken on BazziteTV: 8095 and 8097 (production), 8096 (Jellyfin, host networking), 8080 (open-webui,
+#     host networking), 8082 (ignis). 8098 and 8099 were free on 2026-12-18 (Komodo: containers and stack files).
+#   - its own addresses: https://deskpost-test.eric-post.com and https://deskpost-test-notify.eric-post.com,
+#     and DESKPOST_SITE_LABEL (the core ignores it until a release reads it).
+#   - no reports folder (no /reports mount, no DESKPOST_REPORTS).
+#   - its own named volume keys (Compose names it deskpost-2-test_keys), apart from production's.
+#   - ntfy pinned exactly as production's.
+# No secrets, no variables.
+x-defaults: &defaults
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  pids_limit: 256
+  restart: unless-stopped
+  networks: [deskpost]
+
+services:
+  core:
+    <<: *defaults
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
+    mem_limit: 512m
+    environment:
+      DESKPOST_ORIGIN: https://deskpost-test.eric-post.com
+      WORKER_URL: http://worker:8081
+      DESKPOST_NTFY_PUBLIC: https://deskpost-test-notify.eric-post.com
+      DESKPOST_SITE_LABEL: "Test site: scratch data"
+    volumes:
+      - /var/mnt/disk2/docker/deskpost-2-test/data:/data
+      - keys:/keys
+    ports: ["10.0.0.20:8098:8080"]
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+  worker:
+    <<: *defaults
+    image: forgejo.eric-post.com/kioga/deskpost-2-worker:latest
+    mem_limit: 2g
+    environment:
+      DESKPOST_CORE: http://core:8080
+    volumes: ["/var/mnt/disk2/docker/deskpost-2-test/home:/home/deskpost"]
+  ntfy:
+    <<: *defaults
+    image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+    command: ["serve"]
+    mem_limit: 128m
+    tmpfs:
+      - "/tmp:size=64m,mode=1777"
+      - "/var/lib/ntfy:size=16m,uid=10001,gid=10001,mode=0700"
+    environment:
+      TZ: America/Los_Angeles
+      NTFY_BASE_URL: https://deskpost-test-notify.eric-post.com
+      NTFY_LISTEN_HTTP: ":8080"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_AUTH_ACCESS: "*:dp-*:rw"
+      NTFY_ENABLE_SIGNUP: "false"
+      NTFY_ENABLE_LOGIN: "false"
+      NTFY_WEB_ROOT: disable
+      NTFY_LOG_LEVEL: error
+    ports: ["10.0.0.20:8099:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]
+      interval: 30s
+      timeout: 5s
+
+networks:
+  deskpost: {}
+
+volumes:
+  keys: {}
