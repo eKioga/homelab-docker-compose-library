@@ -12,6 +12,13 @@
 #   - no reports folder (no /reports mount, no DESKPOST_REPORTS).
 #   - its own named volume keys (Compose names it deskpost-2-test_keys), apart from production's.
 #   - ntfy pinned exactly as production's.
+#   - a throwaway Mealie for goal H's tries (M4, M5; plan Q amendment 4, pull request 103), added 2026-12-19:
+#     service `mealie`, made-up recipes only, never Eric's real Mealie (that is the `mealie` stack on NAS-lab).
+#     The core reaches it at http://mealie:9000 on this stack's network; it also publishes on 10.0.0.20,
+#     host port 8100 (free on 2026-12-19, Komodo container list), for setting it up and for reading it by hand.
+#     Its data under /var/mnt/disk2/docker/deskpost-2-test/mealie, owned by 10001:10001, made by hand first.
+#     Pinned at v3.33.0, the version goal H's plan read on Eric's real Mealie. Settings as the real one's, not the x-defaults:
+#     Mealie's start script needs root to drop to PUID and PGID.
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -75,6 +82,21 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]
       interval: 30s
       timeout: 5s
+
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:v3.33.0@sha256:43e341f29ce3929e90ba3492e6f72046793bb18833d81138b0b0149903882392
+    restart: unless-stopped
+    networks: [deskpost]
+    mem_limit: 1g
+    pids_limit: 256
+    environment:
+      PUID: 10001
+      PGID: 10001
+      TZ: America/Los_Angeles
+      ALLOW_SIGNUP: "false"
+      BASE_URL: http://10.0.0.20:8100
+    volumes: ["/var/mnt/disk2/docker/deskpost-2-test/mealie:/app/data"]
+    ports: ["10.0.0.20:8100:9000"]
 
 networks:
   deskpost: {}
