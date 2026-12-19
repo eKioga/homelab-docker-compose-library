@@ -23,6 +23,9 @@
 #     plan r5; Eric, 2026-12-15: no folder made by hand). Named, unlike the bind mounts above, so it lands under
 #     /var/lib/docker/volumes/ and stays out of Nautical's /var/mnt/disk2/docker/ and every copy of /data.
 #     `docker compose down -v` or a volume prune deletes it: the tokens are then typed again.
+#   - core and worker run the :production tag (goal Q, plan r9, row q-production-tag, 2026-12-18), not the example's :latest.
+#     deskpost-2-lead's `release.py deploy` moves :production after a promotion; this file needs no image edit for a release.
+#     First set at release 20's digests (core sha256:349ef716..., worker sha256:7d2e8df0...).
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -37,7 +40,7 @@ x-defaults: &defaults
 services:
   core:
     <<: *defaults
-    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:production
     mem_limit: 512m
     environment:
       DESKPOST_ORIGIN: https://deskpost.eric-post.com
@@ -55,7 +58,7 @@ services:
       timeout: 5s
   worker:
     <<: *defaults
-    image: forgejo.eric-post.com/kioga/deskpost-2-worker:latest
+    image: forgejo.eric-post.com/kioga/deskpost-2-worker:production
     mem_limit: 2g
     environment:
       DESKPOST_CORE: http://core:8080
