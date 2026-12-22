@@ -8,7 +8,7 @@ services:
   backrest:
     image: ghcr.io/garethgeorge/backrest:latest
     container_name: backrest
-    hostname: rpi5-containers-03   # kept from before the 2026-12-22 rename: restic groups snapshots by host
+    hostname: rpi5-03
     restart: unless-stopped
     environment:
       - BACKREST_DATA=/data
