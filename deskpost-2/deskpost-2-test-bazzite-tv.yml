@@ -59,6 +59,10 @@ services:
     volumes: ["/var/mnt/disk2/docker/deskpost-2-test/home:/home/deskpost"]
   workbench:
     image: forgejo.eric-post.com/kioga/deskpost-2-workbench:latest
+    environment:
+      # Its own user for the programs it runs: Linux counts a user's processes over every container on BazziteTV, and
+      # production uses 10002 (release 30, deskpost-2-lead, 2026-12-22).
+      DESKPOST_WORKBENCH_PROGRAM_USER: "10003"
     user: "0:10001"
     read_only: true
     cap_drop: [ALL]
