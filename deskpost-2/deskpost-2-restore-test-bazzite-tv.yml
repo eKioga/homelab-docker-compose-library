@@ -1,0 +1,113 @@
+# Deskpost 2.0 restore-test stack on BazziteTV: Komodo stack `deskpost-2-restore-test` (goal S, plan r16, M4).
+# An empty Deskpost that restores the test site's archive, then stays as the throwaway stack for clean starts
+# (the tester's ask of 2026-12-18). Eric, 2026-12-22: no name and no proxy host ("It answers only at its home
+# network address."). Made by home-lab-admin, 2026-12-22, at deskpost-2-lead's request.
+# This file is the test stack's (deskpost-2-test-bazzite-tv.yml at 67bbc61) with these differences, and only these:
+#   - its own empty named volumes data, home, keys and workbench-socket (Compose prefixes them
+#     deskpost-2-restore-test_), never the test site's folders or volumes. The images create /data, /home/deskpost
+#     and /keys owned by 10001, so the empty volumes need no preparation. `docker compose down -v` empties it again.
+#   - core publishes on 10.0.0.20, host port 8100; ntfy on 10.0.0.20, host port 8101 (both free on 2026-12-22).
+#     No DNS name, no proxy host: its addresses are http://10.0.0.20:8100 and http://10.0.0.20:8101.
+#   - DESKPOST_SITE_LABEL "Restore test: empty", so it never looks like the test site.
+#   - its own backups folder: /var/mnt/nfs/nas-lab/backups/deskpost-2-restore-test (10001:10001, 0700), holding a
+#     copy of the test site's archive of 2026-12-21 10:15 PM Pacific.
+#   - Known limit: the core's sign-in cookie is __Host- and Secure, which browsers refuse on a plain http address
+#     other than localhost; screens that need a signed-in session may not work here.
+# No secrets, no variables.
+x-defaults: &defaults
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  pids_limit: 256
+  restart: unless-stopped
+  networks: [deskpost]
+
+services:
+  core:
+    <<: *defaults
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
+    mem_limit: 512m
+    environment:
+      DESKPOST_ORIGIN: http://10.0.0.20:8100
+      WORKER_URL: http://worker:8081
+      DESKPOST_NTFY_PUBLIC: http://10.0.0.20:8101
+      DESKPOST_SITE_LABEL: "Restore test: empty"
+      DESKPOST_BACKUPS: /backups
+      DESKPOST_WORKBENCH_SOCKET: /workbench/private/programs.sock
+    volumes:
+      - data:/data
+      - /var/mnt/nfs/nas-lab/backups/deskpost-2-restore-test:/backups
+      - workbench-socket:/workbench
+      - keys:/keys
+    ports: ["10.0.0.20:8100:8080"]
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+  worker:
+    <<: *defaults
+    image: forgejo.eric-post.com/kioga/deskpost-2-worker:latest
+    mem_limit: 2g
+    environment:
+      DESKPOST_CORE: http://core:8080
+    volumes: ["home:/home/deskpost"]
+  workbench:
+    image: forgejo.eric-post.com/kioga/deskpost-2-workbench:latest
+    user: "0:10001"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=96m,mode=1777,nosuid,nodev,noexec"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    network_mode: none
+    restart: unless-stopped
+    depends_on: [core]
+    volumes:
+      - type: volume
+        source: workbench-socket
+        target: /workbench
+        read_only: true
+        volume:
+          nocopy: true
+  ntfy:
+    <<: *defaults
+    image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+    command: ["serve"]
+    mem_limit: 128m
+    tmpfs:
+      - "/tmp:size=64m,mode=1777"
+      - "/var/lib/ntfy:size=16m,uid=10001,gid=10001,mode=0700"
+    environment:
+      TZ: America/Los_Angeles
+      NTFY_BASE_URL: http://10.0.0.20:8101
+      NTFY_LISTEN_HTTP: ":8080"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_AUTH_ACCESS: "*:dp-*:rw"
+      NTFY_ENABLE_SIGNUP: "false"
+      NTFY_ENABLE_LOGIN: "false"
+      NTFY_WEB_ROOT: disable
+      NTFY_LOG_LEVEL: error
+    ports: ["10.0.0.20:8101:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]
+      interval: 30s
+      timeout: 5s
+
+networks:
+  deskpost: {}
+
+volumes:
+  keys: {}
+  workbench-socket: {}
+  data: {}
+  home: {}
