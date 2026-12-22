@@ -1,12 +1,13 @@
 # Komodo on NAS-LAB: its database, Komodo itself (core), and this host's agent (periphery).
 # Not a Komodo stack: Komodo can't replace itself halfway. It is started on the host with
-#   docker compose --env-file /volume2/docker/komodo/compose.env -f <this file> up -d
+#   docker compose -f <this file> up -d
 # compose.env stays on the NAS: it holds the secrets, and only core gets it.
+# The database has no login, and no port: only the containers in this file can reach it.
 name: komodo
 
 services:
   mongo:
-    image: mongo:8
+    image: mongo:8.2   # move to a newer line by hand, one line at a time
     container_name: komodo-mongo
     command: --quiet --wiredTigerCacheSizeGB 0.25
     restart: unless-stopped
@@ -15,14 +16,11 @@ services:
     volumes:
       - /volume2/docker/komodo/mongo/db:/data/db
       - /volume2/docker/komodo/mongo/config:/data/configdb
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${KOMODO_DB_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${KOMODO_DB_PASSWORD}
     labels:
       komodo.skip: # Komodo's "stop all containers" leaves this one running
 
   core:
-    image: ghcr.io/moghtech/komodo-core:2.3.2
+    image: ghcr.io/moghtech/komodo-core:2
     container_name: komodo-core
     init: true
     restart: unless-stopped
@@ -35,8 +33,6 @@ services:
     env_file: /volume2/docker/komodo/compose.env
     environment:
       KOMODO_DATABASE_ADDRESS: mongo:27017
-      KOMODO_DATABASE_USERNAME: ${KOMODO_DB_USERNAME}
-      KOMODO_DATABASE_PASSWORD: ${KOMODO_DB_PASSWORD}
     volumes:
       - /volume2/docker/komodo/keys:/config/keys   # Komodo's own keys: never replace them
       - /volume2/docker/komodo/backups:/backups    # the nightly database backups
@@ -45,7 +41,7 @@ services:
       komodo.skip:
 
   periphery:
-    image: ghcr.io/moghtech/komodo-periphery:2.3.2
+    image: ghcr.io/moghtech/komodo-periphery:2
     container_name: komodo-periphery
     init: true
     restart: unless-stopped
