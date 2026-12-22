@@ -1,0 +1,18 @@
+# Homepage (the start page) on BazziteTV.
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    ports:
+      - 3010:3000
+    volumes:
+      - /var/mnt/disk2/docker/homepage-tv:/app/config # Make sure your local config directory exists
+      - /var/mnt/disk2/docker/homepage-tv/images:/app/public/images
+      - /var/run/docker.sock:/var/run/docker.sock # (optional) For docker integrations, see alternative methods
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - HOMEPAGE_ALLOWED_HOSTS=10.0.0.21:3010,10.0.0.22:3010,homepage.meow,homepage.eric-post.com,localhost:3010,10.0.0.20:3010
