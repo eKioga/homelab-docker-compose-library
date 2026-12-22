@@ -1,5 +1,6 @@
 # Nginx Proxy Manager on RPi5-02, for the internal names behind 10.0.0.15.
-# Standby: normally stopped. Never start it on an old copy of the data.
+# Standby, always running: it serves when keepalived moves 10.0.0.15 here. Its data is replaced nightly from RPi5-01's
+# backup (npm-standby-sync on the Pi), so make every change on RPi5-01.
 # Moved from the old private repository, 2026-12-22.
 
 services:
