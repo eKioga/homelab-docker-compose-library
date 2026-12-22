@@ -1,0 +1,14 @@
+# Uptime Kuma on VPS-RackNerd. Komodo stack `uptime-kuma`, deployed from Forgejo Kioga/docker-compose-library.
+# Moved from GitHub eKioga/docker-compose-library (commit 7fbda31) by home-lab-admin, 2026-12-21.
+# Port 3001 listens on the VPS's Tailscale address only: published on every address, Docker skipped
+# UFW and the sign-in page was open to the internet.
+# net.ipv4.ip_nonlocal_bind=1 on the VPS lets this start even before Tailscale is up.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    volumes:
+      - /home/kioga/docker/uptimekuma/:/app/data
+    ports:
+      # <Tailscale address>:<Host Port>:<Container Port>
+      - 100.123.99.42:3001:3001
+    restart: unless-stopped

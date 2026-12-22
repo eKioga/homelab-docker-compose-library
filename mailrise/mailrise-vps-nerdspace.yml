@@ -1,0 +1,14 @@
+# Mailrise on VPS-RackNerd. Komodo stack `mailrise-vps`, deployed from Forgejo Kioga/docker-compose-library.
+# Moved from GitHub eKioga/docker-compose-library (commit ce26e08) by home-lab-admin, 2026-12-21.
+# Port 8025 listens on the VPS's Tailscale address only: published on every address, Docker skipped
+# UFW and anyone on the internet could send into the notifications (scanners already probed it).
+# net.ipv4.ip_nonlocal_bind=1 on the VPS lets this start even before Tailscale is up.
+services:
+  mailrise:
+    image: yoryan/mailrise:latest
+    container_name: mailrise
+    ports:
+      - '100.123.99.42:8025:8025'
+    restart: unless-stopped
+    volumes:
+      - /home/kioga/docker/mailrise/mailrise.conf:/etc/mailrise.conf

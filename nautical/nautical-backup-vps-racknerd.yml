@@ -1,0 +1,49 @@
+# Nautical Backup on VPS-RackNerd. Komodo stack `nautical-vps-racknerd`, file nautical-backup-vps-racknerd.yml, deployed from Git.
+# Written by home-lab-admin, 2026-10-20. Options: https://minituff.github.io/nautical-backup/arguments/
+# Moved from GitHub eKioga/docker-compose-library (commit 679e673) to Forgejo Kioga/docker-compose-library
+# by home-lab-admin, 2026-12-21, and mailrise and Uptime Kuma added to the backup.
+#
+# What it backs up, every night at 01:30 Pacific (before Komodo's 02:00 Global Auto Update):
+#   pangolin     /home/kioga/docker/pangolin: Pangolin's database, certificates and keys, Traefik's and
+#                CrowdSec's settings, traefik.env and the compose fallback. Nautical stops the `pangolin`
+#                container while it copies (a few seconds), then starts it again.
+#   mailrise     /home/kioga/docker/mailrise (its mailrise.conf)
+#   uptime-kuma  /home/kioga/docker/uptimekuma (its database: monitors and history), through
+#                OVERRIDE_SOURCE_DIR because the folder name differs from the container's
+# Everything else on the VPS is skipped on purpose (SKIP_CONTAINERS below):
+#   gerbil, traefik, crowdsec   their files live in the pangolin folder above
+#   komodo_agent-periphery-1    holds the agent's private key; never copy it off the VPS
+#   beszel-agent                keeps no data
+#
+# Where it goes: NAS-LAB's Backups share, folder nautical_nightly_backup/racknerd-vps (beside the other
+# hosts' Nautical backups), mounted over Tailscale at /var/mnt/nfs/nas-lab/backups/nautical_nightly_backup/racknerd-vps.
+# Eric's choice, 2026-10-20: the VPS's NFS rule covers the whole Backups share; a share of its own is for later.
+# If the mount is missing, the deploy fails instead of filling the VPS's own disk.
+services:
+  nautical-backup:
+    image: minituff/nautical-backup:2
+    container_name: nautical-backup
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/kioga/docker/nautical:/config
+      - /home/kioga/docker:/app/source:ro
+      - type: bind
+        source: /var/mnt/nfs/nas-lab/backups/nautical_nightly_backup/racknerd-vps
+        target: /app/destination
+        bind:
+          create_host_path: false
+    environment:
+      - TZ=America/Los_Angeles
+      - CRON_SCHEDULE=30 1 * * *
+      # On: a redeploy of this stack backs up at once, stopping each container above for a few seconds.
+      - BACKUP_ON_START=true
+      - SKIP_CONTAINERS=gerbil,traefik,crowdsec,komodo_agent-periphery-1,beszel-agent,nautical-backup
+      - OVERRIDE_SOURCE_DIR=uptime-kuma-uptime-kuma-1:uptimekuma
+      # Seven dated copies, one folder per night (pangolin/2026-10-21, ...), so a bad 02:00 update
+      # can't overwrite the last good copy.
+      - USE_DEST_DATE_FOLDER=true
+      - DEST_DATE_PATH_FORMAT=container/date
+      - NUMBER_OF_BACKUPS_TO_KEEP=7
+      - MIN_BACKUPS_TO_KEEP=3
+      - RSYNC_CUSTOM_ARGS=--exclude=traefik/logs/ --exclude=db/backups/
