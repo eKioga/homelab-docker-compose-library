@@ -1,6 +1,6 @@
 # Home Assistant with Mosquitto, Zigbee2MQTT, ESPHome and openWakeWord on RPi5-02.
-# Zigbee2MQTT and ESPHome are on fixed versions, so auto update does not move them (to be changed after the
-# December 2026 card move). Zigbee2MQTT reaches its coordinator over the network, so no device is mapped.
+# Zigbee2MQTT follows its 2.x releases and ESPHome its stable releases, so auto update covers both (2026-12-22; before
+# that, fixed at 2.12.1 and 2026.6.5). Zigbee2MQTT reaches its coordinator over the network, so no device is mapped.
 # Secrets: set in the stack's Environment in Komodo (ESPHOME_PASSWORD).
 # Moved from the old private repository, 2026-12-22.
 
@@ -32,7 +32,7 @@ services:
 
   zigbee2mqtt:
     container_name: zigbee2mqtt
-    image: ghcr.io/koenkk/zigbee2mqtt:2.12.1
+    image: ghcr.io/koenkk/zigbee2mqtt:2
     restart: unless-stopped
     depends_on: [mosquitto]
     ports: ["8099:8099"]
@@ -44,7 +44,7 @@ services:
 
   esphome:
     container_name: esphome
-    image: ghcr.io/esphome/esphome:2026.6.5
+    image: ghcr.io/esphome/esphome:stable
     restart: unless-stopped
     network_mode: host
     volumes:
