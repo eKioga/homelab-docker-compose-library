@@ -1,0 +1,65 @@
+# Komodo on NAS-LAB: its database, Komodo itself (core), and this host's agent (periphery).
+# Not a Komodo stack: Komodo can't replace itself halfway. It is started on the host with
+#   docker compose --env-file /volume2/docker/komodo/compose.env -f <this file> up -d
+# compose.env stays on the NAS: it holds the secrets, and only core gets it.
+name: komodo
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: komodo-mongo
+    command: --quiet --wiredTigerCacheSizeGB 0.25
+    restart: unless-stopped
+    logging:
+      driver: local
+    volumes:
+      - /volume2/docker/komodo/mongo/db:/data/db
+      - /volume2/docker/komodo/mongo/config:/data/configdb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${KOMODO_DB_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${KOMODO_DB_PASSWORD}
+    labels:
+      komodo.skip: # Komodo's "stop all containers" leaves this one running
+
+  core:
+    image: ghcr.io/moghtech/komodo-core:2.3.2
+    container_name: komodo-core
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    logging:
+      driver: local
+    ports:
+      - 9120:9120
+    env_file: /volume2/docker/komodo/compose.env
+    environment:
+      KOMODO_DATABASE_ADDRESS: mongo:27017
+      KOMODO_DATABASE_USERNAME: ${KOMODO_DB_USERNAME}
+      KOMODO_DATABASE_PASSWORD: ${KOMODO_DB_PASSWORD}
+    volumes:
+      - /volume2/docker/komodo/keys:/config/keys   # Komodo's own keys: never replace them
+      - /volume2/docker/komodo/backups:/backups    # the nightly database backups
+      - /volume2/docker/komodo/core/repos:/repo-cache
+    labels:
+      komodo.skip:
+
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:2.3.2
+    container_name: komodo-periphery
+    init: true
+    restart: unless-stopped
+    logging:
+      driver: local
+    environment:
+      TZ: America/Los_Angeles
+      PERIPHERY_ROOT_DIRECTORY: /volume2/docker/komodo/periphery   # the same path inside and outside
+      PERIPHERY_CORE_PUBLIC_KEYS: MCowBQYDK2VuAyEAcu5QWcc0Bqib5R0OY6P6wCsU8QvRGLqdXC3A4BGXJXQ=   # public: only this Komodo may connect
+      PERIPHERY_SSL_ENABLED: true
+    volumes:
+      - /volume2/docker/komodo/keys:/config/keys
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc
+      - /volume2/docker/komodo/periphery:/volume2/docker/komodo/periphery
+    labels:
+      komodo.skip:
