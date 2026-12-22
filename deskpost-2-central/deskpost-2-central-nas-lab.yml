@@ -1,0 +1,35 @@
+# Deskpost Central on NAS-LAB: Komodo stack `deskpost-2-central` (goal R, plan r13, signed 2026-12-21).
+# Made by home-lab-admin, 2026-12-22, at deskpost-2-lead's request. From Kioga/deskpost-2 compose.central.example.yaml
+# (main, and int/r1-migration for the migration mounts) with these differences, and only these:
+#   - image pinned :production like the other Deskpost 2.0 stacks (release.py moves it); no ${CENTRAL_IMAGE} variable,
+#     because this stack's Environment stays empty. The first deploy waits for the release that builds the image.
+#   - published on NAS-LAB's home address 10.0.0.7, host port 8110 (free on 2026-12-22), for BazziteTV.
+#   - bind mounts on NAS-LAB's own disk instead of named volumes, made by home-lab-admin, 10001:10001, mode 0700:
+#     /volume2/docker/deskpost-2-central/{data,backup,incoming}. The docker share has daily snapshots (14 kept).
+#     The key store lives in /data (S1), so this stack's keys are its own.
+#   - Basic Memory's shared Books, read-only: only books/ and archive/ of the `deskpost` project
+#     (/volume1/Backups/basic-memory/knowledge/deskpost), not the project's Hubs or Postbox. Central's migration tool
+#     reads /basic-memory/books and /basic-memory/archive (plan r13, Approach 11 and 12).
+#   - /incoming read-only, on the docker share, not the Backups share that other hosts mount (Approach 11: only
+#     Central's container mounts it). home-lab-admin copies a Book into it during a move (Approach 12).
+#   - a /tmp tmpfs, as the S1 proof on NAS-LAB ran.
+# Production only: real Books never meet test data; the test Central is deskpost-2-central-test beside this file.
+# No secrets, no variables.
+services:
+  central:
+    image: forgejo.eric-post.com/kioga/deskpost-2-central:production
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    ports:
+      - "10.0.0.7:8110:8080"
+    volumes:
+      - /volume2/docker/deskpost-2-central/data:/data
+      - /volume2/docker/deskpost-2-central/backup:/backup
+      - /volume1/Backups/basic-memory/knowledge/deskpost/books:/basic-memory/books:ro
+      - /volume1/Backups/basic-memory/knowledge/deskpost/archive:/basic-memory/archive:ro
+      - /volume2/docker/deskpost-2-central/incoming:/incoming:ro

@@ -1,0 +1,29 @@
+# Deskpost Central for the test site, on NAS-LAB: Komodo stack `deskpost-2-central-test` (goal R, plan r13, D7).
+# Made by home-lab-admin, 2026-12-22, at deskpost-2-lead's request. Throwaway: made-up Books only.
+# This file is production's (deskpost-2-central-nas-lab.yml beside it) with these differences, and only these:
+#   - image :latest, like the test site's other images.
+#   - host port 8111 on 10.0.0.7.
+#   - its own folders: /volume2/docker/deskpost-2-central-test/{data,backup,incoming}, 10001:10001, mode 0700,
+#     so its keys are its own.
+#   - /basic-memory/books and /basic-memory/archive come from its own made-up folders,
+#     /volume2/docker/deskpost-2-central-test/basic-memory/{books,archive}, never Basic Memory's real ones
+#     (plan r13, Approach 11: "The test Central mounts made-up folders only").
+# No secrets, no variables.
+services:
+  central:
+    image: forgejo.eric-post.com/kioga/deskpost-2-central:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    ports:
+      - "10.0.0.7:8111:8080"
+    volumes:
+      - /volume2/docker/deskpost-2-central-test/data:/data
+      - /volume2/docker/deskpost-2-central-test/backup:/backup
+      - /volume2/docker/deskpost-2-central-test/basic-memory/books:/basic-memory/books:ro
+      - /volume2/docker/deskpost-2-central-test/basic-memory/archive:/basic-memory/archive:ro
+      - /volume2/docker/deskpost-2-central-test/incoming:/incoming:ro
