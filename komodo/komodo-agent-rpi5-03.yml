@@ -1,0 +1,28 @@
+# Komodo's agent (Periphery) on RPi5-03.
+# Not a Komodo stack: an agent that deploys itself stops halfway. It is started on the host with
+#   docker compose -f /etc/komodo/repos/compose-library/komodo/komodo-agent-rpi5-03.yml up -d
+name: komodo_agent
+
+services:
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:2.3.2
+    init: true
+    restart: unless-stopped
+    labels:
+      komodo.skip: # Komodo's "stop all containers" leaves this one running
+    ports:
+      - "8120:8120"
+    environment:
+      PERIPHERY_ROOT_DIRECTORY: /etc/komodo
+      PERIPHERY_CORE_PUBLIC_KEYS: MCowBQYDK2VuAyEAcu5QWcc0Bqib5R0OY6P6wCsU8QvRGLqdXC3A4BGXJXQ=   # public: only this Komodo may connect
+      PERIPHERY_ALLOWED_IPS: 10.0.0.7   # NAS-LAB
+      PERIPHERY_SSL_ENABLED: true
+      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
+    volumes:
+      - keys:/config/keys   # the agent's own key: never replace it
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc
+      - /etc/komodo:/etc/komodo
+
+volumes:
+  keys:

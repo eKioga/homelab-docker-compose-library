@@ -1,0 +1,24 @@
+# Komodo's agent (Periphery) on BazziteTV.
+# Not a Komodo stack: an agent that deploys itself stops halfway. It is started on the host with
+#   docker compose -f /var/mnt/disk2/docker/komodo_agent/repos/compose-library/komodo/komodo-agent-bazzite-tv.yml up -d
+name: komodo_agent
+
+services:
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:2.3.2
+    init: true
+    restart: unless-stopped
+    labels:
+      komodo.skip: # Komodo's "stop all containers" leaves this one running
+    ports:
+      - "8120:8120"
+    environment:
+      PERIPHERY_ROOT_DIRECTORY: /etc/komodo
+      PERIPHERY_CORE_PUBLIC_KEYS: MCowBQYDK2VuAyEAcu5QWcc0Bqib5R0OY6P6wCsU8QvRGLqdXC3A4BGXJXQ=   # public: only this Komodo may connect
+      PERIPHERY_SSL_ENABLED: true
+      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
+    volumes:
+      - /var/mnt/disk2/docker/komodo_agent/keys:/config/keys   # the agent's own key: never replace it
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc
+      - /var/mnt/disk2/docker/komodo_agent:/etc/komodo
