@@ -15,6 +15,8 @@
 #   - its own backups folder (goal S, plan r16, signed 2026-12-21): /var/mnt/nfs/nas-lab/backups/deskpost-2-test
 #     at /backups, named by DESKPOST_BACKUPS, apart from production's deskpost-2 so the test site's archives never
 #     sit beside production's. Made 2026-12-21 by home-lab-admin, 10001:10001, mode 0700, write tested as 10001.
+#   - the workbench service and its socket volume (goal AO, plan r12), as production's file but on :latest
+#     like this stack's core and worker; its own named volume (Compose names it deskpost-2-test_workbench-socket).
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -37,9 +39,11 @@ services:
       DESKPOST_NTFY_PUBLIC: https://deskpost-test-notify.eric-post.com
       DESKPOST_SITE_LABEL: "Test site: scratch data"
       DESKPOST_BACKUPS: /backups
+      DESKPOST_WORKBENCH_SOCKET: /workbench/private/programs.sock
     volumes:
       - /var/mnt/disk2/docker/deskpost-2-test/data:/data
       - /var/mnt/nfs/nas-lab/backups/deskpost-2-test:/backups
+      - workbench-socket:/workbench
       - keys:/keys
     ports: ["10.0.0.20:8098:8080"]
     healthcheck:
@@ -53,6 +57,28 @@ services:
     environment:
       DESKPOST_CORE: http://core:8080
     volumes: ["/var/mnt/disk2/docker/deskpost-2-test/home:/home/deskpost"]
+  workbench:
+    image: forgejo.eric-post.com/kioga/deskpost-2-workbench:latest
+    user: "0:10001"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=96m,mode=1777,nosuid,nodev,noexec"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    network_mode: none
+    restart: unless-stopped
+    depends_on: [core]
+    volumes:
+      - type: volume
+        source: workbench-socket
+        target: /workbench
+        read_only: true
+        volume:
+          nocopy: true
   ntfy:
     <<: *defaults
     image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
@@ -86,3 +112,4 @@ networks:
 
 volumes:
   keys: {}
+  workbench-socket: {}
