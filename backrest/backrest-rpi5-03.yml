@@ -1,6 +1,6 @@
-# Backrest (a web page over restic) on RPi5-Containers-03.
-# Backs up Alicia's Webtop home folder and the Pi's own settings into an encrypted restic
-# repository on NAS-LAB's Backups share. Nothing is stopped while it copies.
+# Backrest (a web page over restic) on RPi5-03.
+# Backs up the household calendar, Backrest's own settings and the Pi's settings into an encrypted
+# restic repository on NAS-LAB's Backups share. Nothing is stopped while it copies.
 # Web page: http://10.0.0.23:9898 (Backrest asks for its own login).
 # The restic repository password is set in Backrest's page, never here; a copy lives in Infisical.
 
@@ -8,7 +8,7 @@ services:
   backrest:
     image: ghcr.io/garethgeorge/backrest:latest
     container_name: backrest
-    hostname: rpi5-containers-03   # restic records this as the snapshot's host
+    hostname: rpi5-containers-03   # kept from before the 2026-12-22 rename: restic groups snapshots by host
     restart: unless-stopped
     environment:
       - BACKREST_DATA=/data
@@ -23,15 +23,21 @@ services:
       - /srv/backrest/cache:/cache
       - /srv/backrest/tmp:/tmp
       # What gets backed up, read-only
-      - /srv/webtop/alicia/config:/userdata/alicia-config:ro
-      - /srv/backrest/sqlite-copies:/userdata/sqlite-copies:ro
+      - /srv/backrest/config:/userdata/backrest-config:ro
+      - /srv/backrest/copies:/userdata/copies:ro
       - /etc:/userdata/host-etc:ro
+      - /usr/local/sbin:/userdata/host-local-sbin:ro
       - /boot/firmware:/userdata/host-boot-firmware:ro
       - /opt/komodo-agent:/userdata/host-komodo-agent:ro
       # Where restores land, for testing and for picking files back
       - /srv/backrest/restore:/restore
-      # The restic repository, on NAS-LAB (NFS, mounted by the Pi at boot)
-      - /mnt/nas-lab/backups/restic:/repos
+      # The restic repository, on NAS-LAB (NFS, mounted by the Pi at boot). Without the NAS this folder
+      # doesn't exist, so Backrest won't start, rather than write backups to the Pi's own card.
+      - type: bind
+        source: /mnt/nas-lab/backups/restic
+        target: /repos
+        bind:
+          create_host_path: false
     ports:
       - "9898:9898"
     cpu_shares: 256

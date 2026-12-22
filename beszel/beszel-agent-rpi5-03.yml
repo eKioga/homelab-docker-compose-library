@@ -1,4 +1,4 @@
-# Beszel agent on RPi5-Containers-03: sends this Pi's CPU, memory, disk and container readings
+# Beszel agent on RPi5-03: sends this Pi's CPU, memory, disk and container readings
 # to the Beszel hub, which connects to it on port 45876.
 # KEY is the Beszel hub's PUBLIC key (the agent only accepts that hub). It is not a secret and
 # is safe to publish.

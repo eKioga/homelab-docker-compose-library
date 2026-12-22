@@ -1,4 +1,4 @@
-# Radicale on RPi5-Containers-03: the household calendar (CalDAV).
+# Radicale on RPi5-03: the household calendar (CalDAV).
 #
 # The shared calendar is /household/events/ ("Events"). The seats household-eric and
 # household-alicia write to it; the phones read it through DAVx5 and show it in Etar.
@@ -7,7 +7,7 @@
 #
 # No secret is in this file. Logins live on the Pi, outside this repository:
 #   /srv/radicale/config/users   bcrypt hashes, written by /srv/radicale/set-password.sh
-# Until 2026-12-11 this ran with ntfy in the stack household-events.
+# The ntfy alerts that once shared these logins were retired on 2026-12-22.
 
 services:
   radicale:

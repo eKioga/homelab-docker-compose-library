@@ -14,7 +14,8 @@ pushed automatically, but only after a secret scan of every commit comes back cl
   .env.example             every variable the file needs, with no values
 ```
 
-Hosts: `nas-lab`, `bazzite-tv`, `rpi5-containers-01` to `-04`, `vps-racknerd`.
+Hosts: `nas-lab`, `bazzite-tv`, `rpi5-01` to `rpi5-04` (`rpi5-containers-0N` until their move in
+December 2026), `vps-racknerd`.
 
 ## Rules
 
