@@ -7,12 +7,13 @@
 #     deskpost-2-restore-test_), never the test site's folders or volumes. The images create /data, /home/deskpost
 #     and /keys owned by 10001, so the empty volumes need no preparation. `docker compose down -v` empties it again.
 #   - core publishes on 10.0.0.20, host port 8100; ntfy on 10.0.0.20, host port 8101 (both free on 2026-12-22).
-#     No DNS name, no proxy host: its addresses are http://10.0.0.20:8100 and http://10.0.0.20:8101.
+#     No DNS name, no proxy host. Reached through a forward on PC-ERIC, http://localhost:8100 -> 10.0.0.20:8100
+#     (D:/dev/scratch/home-lab-admin/tools/tcp_forward.py), because the core accepts plain http only from
+#     localhost (src/auth/index.ts sameOrigin), so DESKPOST_ORIGIN is http://localhost:8100.
 #   - DESKPOST_SITE_LABEL "Restore test: empty", so it never looks like the test site.
 #   - its own backups folder: /var/mnt/nfs/nas-lab/backups/deskpost-2-restore-test (10001:10001, 0700), holding a
 #     copy of the test site's archive of 2026-12-21 10:15 PM Pacific.
-#   - Known limit: the core's sign-in cookie is __Host- and Secure, which browsers refuse on a plain http address
-#     other than localhost; screens that need a signed-in session may not work here.
+#   - Through the localhost forward, browsers also accept the core's __Host- Secure sign-in cookie.
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -30,7 +31,7 @@ services:
     image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
     mem_limit: 512m
     environment:
-      DESKPOST_ORIGIN: http://10.0.0.20:8100
+      DESKPOST_ORIGIN: http://localhost:8100
       WORKER_URL: http://worker:8081
       DESKPOST_NTFY_PUBLIC: http://10.0.0.20:8101
       DESKPOST_SITE_LABEL: "Restore test: empty"
