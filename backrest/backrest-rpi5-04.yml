@@ -1,0 +1,46 @@
+# Backrest (a web page over restic) on RPi5-04, the jumpbox at the second site.
+# Backs up the services' folders, the jumpbox desktop's home and the Pi's settings into an encrypted
+# restic repository on NAS-LAB's Backups share. Nothing is stopped while it copies.
+# Web page: http://<this Pi>:9898 (Backrest asks for its own login).
+# The restic repository password is set in Backrest's page, never here; a copy lives in Infisical.
+
+services:
+  backrest:
+    image: ghcr.io/garethgeorge/backrest:latest
+    container_name: backrest
+    hostname: rpi5-04
+    restart: unless-stopped
+    environment:
+      - BACKREST_DATA=/data
+      - BACKREST_CONFIG=/config/config.json
+      - XDG_CACHE_HOME=/cache
+      - TMPDIR=/tmp
+      - TZ=America/Los_Angeles
+    volumes:
+      # Backrest's own state, on the Pi
+      - /srv/backrest/data:/data
+      - /srv/backrest/config:/config
+      - /srv/backrest/cache:/cache
+      - /srv/backrest/tmp:/tmp
+      # What gets backed up, read-only
+      - /srv/backrest/config:/userdata/backrest-config:ro
+      - /srv/docker:/userdata/docker:ro
+      - /srv/webtop/jumpbox:/userdata/webtop-jumpbox:ro
+      - /var/lib/tailscale:/userdata/tailscale:ro
+      - /etc:/userdata/host-etc:ro
+      - /usr/local/sbin:/userdata/host-local-sbin:ro
+      - /boot/firmware:/userdata/host-boot-firmware:ro
+      - /opt/komodo-agent:/userdata/host-komodo-agent:ro
+      # Where restores land, for testing and for picking files back
+      - /srv/backrest/restore:/restore
+      # The restic repository, on NAS-LAB (NFS, mounted by the Pi at boot). Without the NAS this folder
+      # doesn't exist, so Backrest won't start, rather than write backups to the Pi's own card.
+      - type: bind
+        source: /mnt/nas-lab/backups/restic
+        target: /repos
+        bind:
+          create_host_path: false
+    ports:
+      - "9898:9898"
+    cpu_shares: 256
+    mem_limit: 1g
