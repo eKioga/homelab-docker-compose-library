@@ -1,0 +1,13 @@
+# Newt on RPi5-02: this house's tunnel to Pangolin.
+# Secrets: set in the stack's Environment in Komodo (PANGOLIN_ENDPOINT, NEWT_ID, NEWT_SECRET).
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  newt:
+    image: fosrl/newt
+    container_name: newt
+    restart: unless-stopped
+    environment:
+      - PANGOLIN_ENDPOINT=${PANGOLIN_ENDPOINT}
+      - NEWT_ID=${NEWT_ID}
+      - NEWT_SECRET=${NEWT_SECRET}

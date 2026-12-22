@@ -1,0 +1,68 @@
+# Home Assistant with Mosquitto, Zigbee2MQTT, ESPHome and openWakeWord on RPi5-02.
+# Zigbee2MQTT and ESPHome are on fixed versions, so auto update does not move them (to be changed after the
+# December 2026 card move). Zigbee2MQTT reaches its coordinator over the network, so no device is mapped.
+# Secrets: set in the stack's Environment in Komodo (ESPHOME_PASSWORD).
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: "ghcr.io/home-assistant/home-assistant:stable"
+    volumes:
+      - /srv/docker/home-assistant/config:/config
+      - /mnt/nfs/naslab-nfs/home_assistant_backups:/config/backups
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
+    privileged: true
+    network_mode: host
+    environment:
+      TZ: America/Los_Angeles
+      
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports: ["1883:1883"]
+    volumes:
+      - /srv/docker/mosquitto/config:/mosquitto/config
+      - /srv/docker/mosquitto/data:/mosquitto/data
+      - /srv/docker/mosquitto/log:/mosquitto/log
+    networks: [ha]
+
+  zigbee2mqtt:
+    container_name: zigbee2mqtt
+    image: ghcr.io/koenkk/zigbee2mqtt:2.12.1
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports: ["8099:8099"]
+    volumes:
+      - /srv/docker/zigbee2mqtt/data:/app/data
+    environment:
+      TZ: America/Los_Angeles
+    networks: [ha]
+
+  esphome:
+    container_name: esphome
+    image: ghcr.io/esphome/esphome:2026.6.5
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /srv/docker/esphome/config:/config
+    environment:
+      TZ: America/Los_Angeles
+      ESPHOME_USERNAME: admin
+      ESPHOME_PASSWORD: ${ESPHOME_PASSWORD}
+
+  openwakeword:
+    container_name: openwakeword
+    image: rhasspy/wyoming-openwakeword:latest
+    restart: unless-stopped
+    ports: ["10400:10400"]
+    command: --preload-model 'ok_nabu'
+    networks: [ha]
+
+networks:
+  ha:
+    driver: bridge
+      

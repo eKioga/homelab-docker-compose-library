@@ -1,0 +1,28 @@
+# Beszel's hub, and this Pi's own agent, on RPi5-02. KEY is the hub's PUBLIC key: not a secret, safe to publish.
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  beszel:
+    image: henrygd/beszel:latest
+    container_name: beszel
+    restart: unless-stopped
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 8090:8090
+    dns:
+      - 10.0.0.15
+    volumes:
+      - /srv/docker/beszel:/beszel_data
+
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      PORT: 45876
+      # Do not remove quotes around the key
+      KEY: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIETnwhaik1z9+nTSfw3MBhDM5mF0EIsjJakd1xaTMqLV'

@@ -1,0 +1,17 @@
+# Nginx Proxy Manager on RPi5-01, for the internal names behind 10.0.0.15.
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  nginx-proxy-manager:
+    image: docker.io/jc21/nginx-proxy-manager:latest
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - "80:80"     # HTTP
+      - "81:81"     # Admin UI
+      - "443:443"   # HTTPS
+    volumes:
+      - /srv/docker/npm/data:/data
+      - /srv/docker/npm/letsencrypt:/etc/letsencrypt
+    environment:
+      TZ: America/Los_Angeles

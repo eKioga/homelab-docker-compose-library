@@ -1,0 +1,12 @@
+# Mailrise (turns mail into alerts) on RPi5-02. Its settings, with keys, are on the Pi, never here.
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  mailrise:
+    image: yoryan/mailrise:latest
+    container_name: mailrise
+    ports:
+      - '8025:8025'
+    restart: unless-stopped
+    volumes:
+      - /srv/docker/mailrise/mailrise.conf:/etc/mailrise.conf

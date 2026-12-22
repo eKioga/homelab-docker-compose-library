@@ -1,0 +1,16 @@
+# Beszel agent on RPi5-01. KEY is the hub's PUBLIC key: not a secret, safe to publish.
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  beszel-agent:
+    image: "henrygd/beszel-agent"
+    container_name: "beszel-agent"
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # monitor other disks / partitions by mounting a folder in /extra-filesystems
+      # - /mnt/disk/.beszel:/extra-filesystems/sda1:ro
+    environment:
+      LISTEN: 45876
+      KEY: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIETnwhaik1z9+nTSfw3MBhDM5mF0EIsjJakd1xaTMqLV'

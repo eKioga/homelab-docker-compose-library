@@ -1,0 +1,18 @@
+# Smokeping on RPi5-02.
+# Moved from the old private repository, 2026-12-22.
+
+services:
+  smokeping:
+    image: lscr.io/linuxserver/smokeping:latest
+    container_name: smokeping
+    hostname: smokeping #optional
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Los_Angeles
+    volumes:
+      - /srv/docker/smokeping/config:/config
+      - /srv/docker/smokeping/data:/data
+    ports:
+      - 8069:80
+    restart: unless-stopped
