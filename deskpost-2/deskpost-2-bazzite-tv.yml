@@ -26,6 +26,11 @@
 #   - core and worker run the :production tag (goal Q, plan r9, row q-production-tag, 2026-12-18), not the example's :latest.
 #     deskpost-2-lead's `release.py deploy` moves :production after a promotion; this file needs no image edit for a release.
 #     First set at release 20's digests (core sha256:349ef716..., worker sha256:7d2e8df0...).
+#   - core writes its locked backup archives to the NAS Backups share (goal S, plan r16, signed 2026-12-21):
+#     /var/mnt/nfs/nas-lab/backups/deskpost-2 at /backups, named by DESKPOST_BACKUPS. Made 2026-12-21 by
+#     home-lab-admin, owned by 10001:10001, mode 0700, write tested as 10001. Production only: the test site has
+#     its own folder (deskpost-2-test). The recovery key stays in the keys volume (/keys/backup.key), never here.
+#     Short form, as the reports mount above.
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -47,9 +52,11 @@ services:
       WORKER_URL: http://worker:8081
       DESKPOST_REPORTS: /reports
       DESKPOST_NTFY_PUBLIC: https://deskpost-notify.eric-post.com
+      DESKPOST_BACKUPS: /backups
     volumes:
       - /var/mnt/disk2/docker/deskpost-2/data:/data
       - /var/mnt/nfs/nas-lab/backups/dev/scratch/deskpost-2-lead/reports:/reports
+      - /var/mnt/nfs/nas-lab/backups/deskpost-2:/backups
       - keys:/keys
     ports: ["10.0.0.20:8095:8080"]
     healthcheck:
