@@ -1,4 +1,4 @@
-# Webtop "jumpbox" on RPi5-Containers-04, the Pi at the second site. Written by home-lab-admin, 2026-11-23.
+# Webtop "jumpbox" on RPi5-04, the Pi at the second site. Written by home-lab-admin, 2026-11-23.
 # A plain desktop for testing home services from the second site (Jellyfin and the like). Not a Deskpost office:
 # it deliberately does NOT use the shared Webtop kit or any NAS folder, so it starts whenever the Pi is up,
 # even when the site-to-site link or the NAS is down (Eric, 2026-11-23: option A).

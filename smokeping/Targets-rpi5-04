@@ -4,7 +4,7 @@ probe = FPing
 
 menu = Top
 title = Latency from the second site
-remark = Measured by the jumpbox at the second site (RPi5-Containers-04).
+remark = Measured by the jumpbox at the second site (RPi5-04).
 
 + Local
 menu = Second site

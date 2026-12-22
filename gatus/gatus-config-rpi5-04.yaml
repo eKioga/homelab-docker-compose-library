@@ -1,4 +1,4 @@
-# Gatus checks for RPi5-Containers-04 (the jumpbox at the second site). Written by home-lab-admin, 2026-11-23.
+# Gatus checks for RPi5-04 (the jumpbox at the second site). Written by home-lab-admin, 2026-11-23.
 # This file holds no secrets.
 
 # Alerts are off until the Pi is settled at the second site (Eric, 2026-11-23). To turn them on, add an

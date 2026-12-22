@@ -1,4 +1,4 @@
-# Smokeping on RPi5-Containers-04, the jumpbox at the second site. Written by home-lab-admin, 2026-11-23.
+# Smokeping on RPi5-04, the jumpbox at the second site. Written by home-lab-admin, 2026-11-23.
 # Graphs latency and loss from the second site to its own router, to home over the site-to-site link
 # (router, Jellyfin's host, NAS-LAB) and to the internet, so an outage can be dated afterwards.
 # Same image and layout as the home Smokeping on RPi5-Containers-02 (stack smokeping).

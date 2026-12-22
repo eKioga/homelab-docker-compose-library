@@ -1,4 +1,4 @@
-# Technitium DNS node dns-03 on RPi5-Containers-04, the jumpbox at the second site. Written by home-lab-admin, 2026-11-23.
+# Technitium DNS node dns-03 on RPi5-04, the jumpbox at the second site. Written by home-lab-admin, 2026-11-23.
 # Same image and layout as dns-01 and dns-02 (stacks technitium-dns-01/-02). It joins the existing cluster as a
 # Secondary over the site-to-site link (not Tailscale) once the Pi has its fixed address at the second site; joining
 # copies the cluster's zones, block lists, settings, users and permissions onto it.

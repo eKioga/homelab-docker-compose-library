@@ -1,6 +1,6 @@
-# Gatus on RPi5-Containers-04, the jumpbox at the second site. Written by home-lab-admin, 2026-11-23.
+# Gatus on RPi5-04, the jumpbox at the second site. Written by home-lab-admin, 2026-11-23.
 # Checks, from the second site's side, that Jellyfin answers, both routers answer, and DNS works and blocks ads.
-# Checks are in gatus-config-rpi5-containers-04.yaml beside this file. Alerts are off until the Pi is settled at
+# Checks are in gatus-config-rpi5-04.yaml beside this file. Alerts are off until the Pi is settled at
 # the second site; they will use the existing Pushover key (Eric, 2026-11-23).
 #
 # Status page: http://<Pi address>:8080
@@ -15,7 +15,7 @@ services:
     environment:
       - GATUS_CONFIG_PATH=/config/config.yaml
     volumes:
-      - ./gatus-config-rpi5-containers-04.yaml:/config/config.yaml:ro
+      - ./gatus-config-rpi5-04.yaml:/config/config.yaml:ro
     deploy:
       resources:
         limits:
