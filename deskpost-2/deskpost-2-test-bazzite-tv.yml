@@ -17,6 +17,10 @@
 #     sit beside production's. Made 2026-12-21 by home-lab-admin, 10001:10001, mode 0700, write tested as 10001.
 #   - the workbench service and its socket volume (goal AO, plan r12), as production's file but on :latest
 #     like this stack's core and worker; its own named volume (Compose names it deskpost-2-test_workbench-socket).
+#   - the leaf service (goal AQ, plan r11, row aq-site-stack): a made-up documentation site to try published sources
+#     against, from the core's own image. The core reaches it at http://leaf:8080; the tester presses its buttons at
+#     http://10.0.0.20:8102/controls. It keeps no data. Test stack only, never production. It needs release 34 or later:
+#     an older core image doesn't hold the program. Port 8102 was free on 2026-12-23 (8100 and 8101 are the restore test's).
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -83,6 +87,16 @@ services:
         read_only: true
         volume:
           nocopy: true
+  leaf:
+    <<: *defaults
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
+    command: ["src/core/aq-test-site.ts"]
+    mem_limit: 128m
+    ports: ["10.0.0.20:8102:8080"]
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
   ntfy:
     <<: *defaults
     image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
