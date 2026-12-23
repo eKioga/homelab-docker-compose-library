@@ -1,0 +1,19 @@
+# Chatterbox-Turbo (text to speech for Home Assistant's voice assistant) on BazziteTV, on the processor only.
+# No secrets. The voice and its clip are private: they stay in the voices folder on the host, never in this library.
+# About 5 GB of memory; no graphics card, so games keep all of it. Port 10304 (Wyoming).
+
+services:
+  wyoming-chatterbox:
+    image: ghcr.io/wilbowes/wyoming-chatterbox-turbo:cpu
+    container_name: wyoming-chatterbox
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "10304:10304"
+    volumes:
+      - /var/mnt/disk2/docker/wyoming/chatterbox/voices:/voices:ro
+      - /var/mnt/disk2/docker/wyoming/chatterbox/hf-cache:/root/.cache/huggingface
+      - /var/mnt/disk2/docker/wyoming/chatterbox/models:/models
