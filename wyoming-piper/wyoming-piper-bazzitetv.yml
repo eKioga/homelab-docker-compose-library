@@ -1,0 +1,14 @@
+# Piper (text to speech for Home Assistant's voice assistant) on BazziteTV.
+# No secrets. Moved from the old private repository, 2026-12-22.
+
+version: '3.9'
+services:
+    wyoming-piper:
+        command: --voice en-us-ryan-high
+        image: rhasspy/wyoming-piper
+        volumes:
+            - '/var/mnt/disk2/docker/wyoming/piper:/data'
+        ports:
+            - '10200:10200'
+        tty: true
+        stdin_open: true

@@ -1,0 +1,14 @@
+# Whisper (speech to text for Home Assistant's voice assistant) on BazziteTV.
+# No secrets. Moved from the old private repository, 2026-12-22.
+
+version: '3.9'
+services:
+    wyoming-whisper:
+        image: rhasspy/wyoming-whisper
+        command: --model base
+        volumes:
+            - '/var/mnt/disk2/docker/wyoming/whisper:/data'
+        ports:
+            - '10300:10300'
+        tty: true
+        stdin_open: true
