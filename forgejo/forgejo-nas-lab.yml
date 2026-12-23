@@ -1,0 +1,50 @@
+# Forgejo and its database on NAS-LAB. Komodo stack `forgejo`.
+# Moved from the old private repository, 2026-12-23.
+# This file lives in the Forgejo it starts. If Forgejo is down, Komodo can't fetch it: start the stack
+# by hand from the library copy on NAS-LAB (Komodo Repo compose-library-nas-lab), with the variable set.
+
+networks:
+  forgejo:
+    external: false
+
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:17
+    container_name: forgejo
+    environment:
+      - USER_UID=1026
+      - USER_GID=100
+      - FORGEJO__database__DB_TYPE=postgres
+      - FORGEJO__database__HOST=db:5432
+      - FORGEJO__database__NAME=forgejo_db
+      - FORGEJO__database__USER=forgejo_admin
+      - FORGEJO__database__PASSWD=${POSTGRES_PASSWORD}
+      - FORGEJO__server__ROOT_URL=https://forgejo.eric-post.com
+      - TZ=America/Los_Angeles
+        # --- enable pure-git publishing of books into orgs ---
+      - FORGEJO__repository__ENABLE_PUSH_CREATE_ORG=true
+      - FORGEJO__repository__DEFAULT_PUSH_CREATE_PRIVATE=true
+      - FORGEJO__webhook__ALLOWED_HOST_LIST=external,komodo.eric-post.com,deskpost-lander,10.0.0.50
+    restart: always
+    networks:
+      - forgejo
+    volumes:
+      - /volume2/docker/forgejo/data:/data
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "3100:3000"
+      - "222:22"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:14
+    restart: always
+    environment:
+      - POSTGRES_USER=forgejo_admin
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=forgejo_db
+    networks:
+      - forgejo
+    volumes:
+      - /volume2/docker/forgejo/db:/var/lib/postgresql/data
