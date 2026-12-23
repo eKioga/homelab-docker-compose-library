@@ -1,0 +1,29 @@
+# ESPHome build helper on BazziteTV: compiles device software for the ESPHome on rpi5-02, which does the installing.
+# The maker's own headless build server (esphome/device-builder README, "Headless build server"). No secrets in this file.
+# Pairing: with no pairing yet, its log shows a one-time key for 15 minutes; only rpi5-02 (10.0.0.22) may pair.
+# The data folder holds its identity, the toolchain, and the builds it was sent, which carry device settings such as the
+# Wi-Fi password: root only, and left out of Nautical (all of it can be made again; pair again after a loss).
+
+services:
+  esphome-builder:
+    image: ghcr.io/esphome/esphome:stable
+    container_name: esphome-builder
+    command: ["dashboard", "--remote-build-only", "--allow-pairing-source", "10.0.0.22", "/config"]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 8g
+    ports: ["10.0.0.20:6055:6055"]
+    volumes:
+      - /var/mnt/disk2/docker/esphome-builder:/config
+    environment:
+      TZ: America/Los_Angeles
+    labels:
+      nautical-backup.enable: "false"
+    # The image's own check asks for the web page, which this mode doesn't have.
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 6055), 3).close()"]
+      interval: 60s
+      timeout: 10s
+      start_period: 60s
