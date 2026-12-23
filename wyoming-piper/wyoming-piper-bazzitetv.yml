@@ -6,6 +6,7 @@ services:
     wyoming-piper:
         command: --voice en-us-ryan-high
         image: rhasspy/wyoming-piper
+        restart: unless-stopped
         volumes:
             - '/var/mnt/disk2/docker/wyoming/piper:/data'
         ports:

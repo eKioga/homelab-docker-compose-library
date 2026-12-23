@@ -5,7 +5,11 @@ version: '3.9'
 services:
     wyoming-whisper:
         image: rhasspy/wyoming-whisper
-        command: --model base
+        restart: unless-stopped
+        # The prompt names the devices only. Whole commands in it made Whisper "hear" them in silence (tested 2026-12-22).
+        command: >-
+            --model base.en --language en --beam-size 5
+            --initial-prompt "Smart home commands about the TV, the bar lights, the office light and the LED strip."
         volumes:
             - '/var/mnt/disk2/docker/wyoming/whisper:/data'
         ports:
