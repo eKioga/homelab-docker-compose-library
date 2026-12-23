@@ -1,6 +1,6 @@
 """Updates the voice device (Home Assistant Voice PE, wake word "Hey Randy") to the maker's newest full release.
 
-Runs inside the esphome container on rpi5-02; the Komodo Action voice-update starts it (voice-update.action.ts).
+Runs inside the esphome container on rpi5-02; the Komodo Action home-assistant-voice-monthly-update starts it (home-assistant-voice-monthly-update.action.ts).
 BazziteTV's esphome-builder compiles, this container installs. Never compiles on the Pi. The last line is
 "RESULT OK ..." or "RESULT FAILED ...". A failed build or install puts the old settings back. No secret is printed.
 Argument "force": build and install even when nothing is new.
@@ -23,7 +23,7 @@ ALL_DONE = ("completed", "failed", "cancelled")
 def newest_release() -> str:
     """GitHub's "latest" leaves out pre-releases and drafts."""
     q = urllib.request.Request("https://api.github.com/repos/esphome/home-assistant-voice-pe/releases/latest",
-                               headers={"User-Agent": "voice-update"})
+                               headers={"User-Agent": "home-assistant-voice-monthly-update"})
     tag = json.load(urllib.request.urlopen(q, timeout=30))["tag_name"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", tag):
         raise RuntimeError("the newest release has an odd name")
