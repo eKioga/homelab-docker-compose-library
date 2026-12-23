@@ -7,6 +7,9 @@ services:
     image: ghcr.io/wilbowes/wyoming-chatterbox-turbo:cpu
     container_name: wyoming-chatterbox
     restart: unless-stopped
+    # First claim on the processor when it is full (32 times the normal share, nothing taken when idle). Without it the
+    # Deskpost code checks made the voice stutter; under a test load it went from over 60 s a sentence to 5 s (2026-12-23).
+    cpu_shares: 32768
     cap_drop:
       - ALL
     security_opt:
