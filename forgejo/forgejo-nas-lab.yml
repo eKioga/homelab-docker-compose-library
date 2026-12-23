@@ -38,7 +38,7 @@ services:
       - db
 
   db:
-    image: postgres:14
+    image: postgres:18
     restart: always
     environment:
       - POSTGRES_USER=forgejo_admin
@@ -47,4 +47,4 @@ services:
     networks:
       - forgejo
     volumes:
-      - /volume2/docker/forgejo/db:/var/lib/postgresql/data
+      - /volume2/docker/forgejo/db-18:/var/lib/postgresql
