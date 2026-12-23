@@ -26,6 +26,7 @@ async function sh(command: string): Promise<string> {
 
 const pulled = await komodo.execute_and_poll("PullRepo", { repo: "compose-library-rpi5-02" });
 if (!pulled.success) throw new Error("RPi5-02's copy of the library did not refresh.");
+await sleep(15);   // the first run looked for the script a moment before the refresh had written it (2026-12-23)
 const started = await sh(`docker exec esphome rm -f /dev/shm/home-assistant-voice-monthly-update.log; docker exec -i esphome sh -c 'cat > /dev/shm/home-assistant-voice-monthly-update.py' < ${FILE} ` +
   `&& docker exec -d esphome sh -c 'python3 /dev/shm/home-assistant-voice-monthly-update.py ${ARGUMENT} > /dev/shm/home-assistant-voice-monthly-update.log 2>&1' && echo STAR''TED`);
 if (!started.includes("STARTED")) throw new Error("The update did not start: " + started.slice(-300));
