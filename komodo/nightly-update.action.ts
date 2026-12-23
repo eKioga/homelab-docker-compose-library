@@ -15,7 +15,11 @@ const HOSTS: Record<string, { base: string; lib: string; file: string; copy: str
   "NAS-Streaming": { base: "/volume1/docker/komodo_agent", lib: "/volume1/docker/komodo_agent/repos/compose-library", file: "komodo-agent-nas-streaming", copy: "keys" },
 };
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
-const limit = <T>(p: Promise<T>, s: number, what: string) => Promise.race([p, sleep(s).then(() => { throw new Error(what + ": no answer in " + s + " s"); })]) as Promise<T>;
+async function limit<T>(p: Promise<T>, s: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;   // cleared at the end: a waiting timer keeps the script open
+  const late = new Promise<never>((_, fail) => { timer = setTimeout(() => fail(new Error(what + ": no answer in " + s + " s")), s * 1000); });
+  try { return await Promise.race([p, late]); } finally { clearTimeout(timer); }
+}
 
 async function sh(server: string, command: string): Promise<string> {
   const lines: string[] = [];
