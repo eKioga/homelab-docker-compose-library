@@ -8,7 +8,9 @@ const inner = `set -e; umask 077; mkdir -p /b/${FOLDER}; chown 10001:10001 /b/${
   `test ! -e /b/${FOLDER}/$N; cp -a /s/$N /b/${FOLDER}/$N; diff -r /s/$N /b/${FOLDER}/$N; ` +
   `for d in /s /b/${FOLDER}; do cd $d; ls -d central-20* | sort | head -n -${KEEP} | while read o; do rm -rf ./$o; done; done; ` +
   `echo FILES $(find /b/${FOLDER}/$N -type f | wc -l) KEPT $(ls -d /s/central-20* | wc -l) $(ls -d /b/${FOLDER}/central-20* | wc -l)`;
-const command = `A=$(docker exec ${CONTAINER} /nodejs/bin/node src/central/index.ts backup 2>&1); ` +
+// The helper image is fetched first and quietly: it can be gone from the NAS by the next night, and docker's "Unable to find image" line
+// inside the result made two good backups (2026-12-24 and 25) count as failed.
+const command = `docker image inspect alpine >/dev/null 2>&1 || docker pull -q alpine >/dev/null 2>&1; A=$(docker exec ${CONTAINER} /nodejs/bin/node src/central/index.ts backup 2>&1); ` +
   `N=$(echo "$A" | grep -oE 'central-20[0-9TZ.-]+-[0-9a-f]{8}-[0-9a-f-]{27}' | head -1); ` +
   `if [ -z "$N" ]; then printf 'RES%s no snapshot: %s\\n' ULT "$A"; else ` +
   `O=$(docker run --rm --network none -e N=$N -v ${FROM}:/s -v ${SHARE}:/b alpine sh -c '${inner}' 2>&1) ` +
