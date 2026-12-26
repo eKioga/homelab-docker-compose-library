@@ -16,6 +16,9 @@ services:
     restart: unless-stopped
     privileged: true
     network_mode: host
+    # The host asks Tailscale for names, which does not know the house names. Only this one is needed (Deskpost plugin).
+    extra_hosts:
+      - "deskpost.eric-post.com:10.0.0.15"
     environment:
       TZ: America/Los_Angeles
       
