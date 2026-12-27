@@ -58,6 +58,7 @@ services:
     <<: *defaults
     image: forgejo.eric-post.com/kioga/deskpost-2-worker:latest
     mem_limit: 2g
+    pids_limit: 512
     environment:
       DESKPOST_CORE: http://core:8080
     volumes: ["/var/mnt/disk2/docker/deskpost-2-test/home:/home/deskpost"]
