@@ -16,7 +16,7 @@ services:
       PERIPHERY_ROOT_DIRECTORY: /etc/komodo
       PERIPHERY_CORE_PUBLIC_KEYS: MCowBQYDK2VuAyEAcu5QWcc0Bqib5R0OY6P6wCsU8QvRGLqdXC3A4BGXJXQ=   # public: only this Komodo may connect
       PERIPHERY_SSL_ENABLED: true
-      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
+      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname,/etc/komodo   # the disks Komodo warns about: the system disk, and disk2
     volumes:
       - /var/mnt/disk2/docker/komodo_agent/keys:/config/keys   # the agent's own key: never replace it
       - /var/run/docker.sock:/var/run/docker.sock

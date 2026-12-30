@@ -57,5 +57,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /proc:/proc
       - /volume2/docker/komodo/periphery:/volume2/docker/komodo/periphery
+      - /volume1/Backups/dev:/disks/volume1:ro   # only so that Komodo sees the backup volume and warns when it fills up
     labels:
       komodo.skip:
