@@ -8,6 +8,10 @@
 #   - /basic-memory/books and /basic-memory/archive come from its own made-up folders,
 #     /volume2/docker/deskpost-2-central-test/basic-memory/{books,archive}, never Basic Memory's real ones
 #     (plan r13, Approach 11: "The test Central mounts made-up folders only").
+#   - the service shared-books-copy (goal CI, plan r16; the example file at 7c32fb5): one readable copy of the shared
+#     Books, in /volume1/Backups/dev/scratch/deskpost-2-central-test/Books (B:\dev\scratch\deskpost-2-central-test\Books),
+#     made empty 2026-12-29, 10001:10001, 0750. It needs release 72 or later: an older image doesn't hold the program.
+#     Production's file gets it after release 72 has passed on the test site.
 # No secrets, no variables.
 services:
   central:
@@ -27,3 +31,18 @@ services:
       - /volume2/docker/deskpost-2-central-test/basic-memory/books:/basic-memory/books:ro
       - /volume2/docker/deskpost-2-central-test/basic-memory/archive:/basic-memory/archive:ro
       - /volume2/docker/deskpost-2-central-test/incoming:/incoming:ro
+  shared-books-copy:
+    image: forgejo.eric-post.com/kioga/deskpost-2-central:latest
+    command: ["src/central/shared-books-copy.ts"]
+    depends_on:
+      - central
+    restart: unless-stopped
+    read_only: true
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /volume2/docker/deskpost-2-central-test/data/books:/books:ro
+      - /volume1/Backups/dev/scratch/deskpost-2-central-test/Books:/copy
