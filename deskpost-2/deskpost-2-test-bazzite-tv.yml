@@ -22,7 +22,9 @@
 #     against, from the core's own image. The core reaches it at http://leaf:8080; the tester presses its buttons at
 #     http://10.0.0.20:8102/controls. It keeps no data. Test stack only, never production. It needs release 34 or later:
 #     an older core image doesn't hold the program. Port 8102 was free on 2026-12-23 (8100 and 8101 are the restore test's).
-# No secrets, no variables.
+#   - PIN_CORE, PIN_WORKER, PIN_WORKBENCH (phase 4, 2026-12-29): empty, so :latest. To try the release before, the stack's
+#     Environment gets the three digests as `@sha256:...`; leaf follows core. Changed by home-lab-admin, on a ring.
+# No secrets.
 x-defaults: &defaults
   user: "10001:10001"
   read_only: true
@@ -36,7 +38,7 @@ x-defaults: &defaults
 services:
   core:
     <<: *defaults
-    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest${PIN_CORE:-}
     mem_limit: 512m
     environment:
       DESKPOST_ORIGIN: https://deskpost-test.eric-post.com
@@ -59,14 +61,14 @@ services:
       timeout: 5s
   worker:
     <<: *defaults
-    image: forgejo.eric-post.com/kioga/deskpost-2-worker:latest
+    image: forgejo.eric-post.com/kioga/deskpost-2-worker:latest${PIN_WORKER:-}
     mem_limit: 2g
     pids_limit: 512
     environment:
       DESKPOST_CORE: http://core:8080
     volumes: ["/var/mnt/disk2/docker/deskpost-2-test/home:/home/deskpost"]
   workbench:
-    image: forgejo.eric-post.com/kioga/deskpost-2-workbench:latest
+    image: forgejo.eric-post.com/kioga/deskpost-2-workbench:latest${PIN_WORKBENCH:-}
     environment:
       # Its own user for the programs it runs: Linux counts a user's processes over every container on BazziteTV, and
       # production uses 10002 (release 30, deskpost-2-lead, 2026-12-22).
@@ -93,7 +95,7 @@ services:
           nocopy: true
   leaf:
     <<: *defaults
-    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest${PIN_CORE:-}
     command: ["src/core/aq-test-site.ts"]
     mem_limit: 128m
     ports: ["10.0.0.20:8102:8080"]
