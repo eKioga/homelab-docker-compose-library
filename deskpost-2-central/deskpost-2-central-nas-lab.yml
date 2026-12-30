@@ -13,6 +13,10 @@
 #   - /incoming read-only, on the docker share, not the Backups share that other hosts mount (Approach 11: only
 #     Central's container mounts it). home-lab-admin copies a Book into it during a move (Approach 12).
 #   - a /tmp tmpfs, as the S1 proof on NAS-LAB ran.
+#   - the service shared-books-copy (goal CI, plan r16; the same as the test Central's at 7142b33): one readable copy of
+#     the shared Books, in /volume1/Backups/Deskpost Library/Books (B:\Deskpost Library\Books, Eric's place, 2026-12-28),
+#     made empty 2026-12-29, 10001:10001, 0750. It reads Central's books folder only, never its keys. It needs release 72
+#     or later. After a restore of Central, start this container anew too.
 # Production only: real Books never meet test data; the test Central is deskpost-2-central-test beside this file.
 # No secrets, no variables.
 services:
@@ -33,3 +37,18 @@ services:
       - /volume1/Backups/basic-memory/knowledge/deskpost/books:/basic-memory/books:ro
       - /volume1/Backups/basic-memory/knowledge/deskpost/archive:/basic-memory/archive:ro
       - /volume2/docker/deskpost-2-central/incoming:/incoming:ro
+  shared-books-copy:
+    image: forgejo.eric-post.com/kioga/deskpost-2-central:production
+    command: ["src/central/shared-books-copy.ts"]
+    depends_on:
+      - central
+    restart: unless-stopped
+    read_only: true
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /volume2/docker/deskpost-2-central/data/books:/books:ro
+      - "/volume1/Backups/Deskpost Library/Books:/copy"
