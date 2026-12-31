@@ -31,6 +31,13 @@
 #     for Node; the image's own list with it added, for Git), so that it can reach the made-up Forgejo at
 #     https://10.0.0.20:8103. github.com and api.github.com lead the core alone to itself, where nothing answers, so that
 #     no try reaches the real GitHub by mistake.
+#   - for goal CK's tests alone (phase 5), gone when they are done: two made-up services of deskpost-2-codex-dev's, from
+#     the core's own image. `provider` answers at 10.0.0.20:8104. `sorceress` publishes no port. api.deepseek.com and
+#     api.groq.com lead the core alone to the first, sorceress.games to the second, at fixed addresses in a network that
+#     only these three share and that has no way out; also while one is stopped, so the core never reaches those three
+#     real services. All three addresses are fixed, or the core could take one of the others'. Both show a certificate of
+#     the made-up authority above. The other providers of Deskpost's list lead the core to itself, as GitHub does. The
+#     worker's two programs are not touched by any of this: the core alone asks a provider. No real provider, no real key.
 # No secrets.
 x-defaults: &defaults
   user: "10001:10001"
@@ -45,7 +52,24 @@ x-defaults: &defaults
 services:
   core:
     <<: *defaults
-    extra_hosts: ["github.com:127.0.0.1", "api.github.com:127.0.0.1"]
+    networks:
+      deskpost: {}
+      stand-ins: {ipv4_address: 10.104.104.4}
+    extra_hosts:
+      - "github.com:127.0.0.1"
+      - "api.github.com:127.0.0.1"
+      - "ai-gateway.vercel.sh:127.0.0.1"
+      - "api.fireworks.ai:127.0.0.1"
+      - "api.grok.com:127.0.0.1"
+      - "api.minimax.io:127.0.0.1"
+      - "api.moonshot.ai:127.0.0.1"
+      - "api.together.ai:127.0.0.1"
+      - "api.z.ai:127.0.0.1"
+      - "ollama.com:127.0.0.1"
+      - "openrouter.ai:127.0.0.1"
+      - "sorceress.games:10.104.104.2"
+      - "api.deepseek.com:10.104.104.3"
+      - "api.groq.com:10.104.104.3"
     image: forgejo.eric-post.com/kioga/deskpost-2-core:latest${PIN_CORE:-}
     mem_limit: 512m
     environment:
@@ -130,6 +154,34 @@ services:
       test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
+  provider:
+    <<: *defaults
+    networks:
+      deskpost: {}
+      stand-ins: {ipv4_address: 10.104.104.3}
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest${PIN_CORE:-}
+    working_dir: /stand-ins
+    command: ["provider.mjs"]
+    environment: {PORT: "443,8443"}  # the image says 8080
+    mem_limit: 128m
+    volumes: &stand-ins
+      - type: bind
+        source: /var/mnt/disk2/dev/scratch/home-lab-admin/deskpost-2-stand-ins
+        target: /stand-ins
+        read_only: true
+        bind:
+          create_host_path: false
+    ports: ["10.0.0.20:8104:8443"]
+  sorceress:
+    <<: *defaults
+    networks:
+      stand-ins: {ipv4_address: 10.104.104.2}
+    image: forgejo.eric-post.com/kioga/deskpost-2-core:latest${PIN_CORE:-}
+    working_dir: /stand-ins
+    command: ["sorceress.mjs"]
+    environment: {PORT: "443"}
+    mem_limit: 128m
+    volumes: *stand-ins
   ntfy:
     <<: *defaults
     image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
@@ -160,6 +212,10 @@ services:
 
 networks:
   deskpost: {}
+  stand-ins:
+    internal: true
+    ipam:
+      config: [{subnet: 10.104.104.0/29}]
 
 volumes:
   keys: {}
