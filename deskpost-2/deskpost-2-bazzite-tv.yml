@@ -36,6 +36,10 @@
 #     the workbench-socket volume at /workbench (lines 22 and 30). Pinned :production like core and worker;
 #     release.py moves that tag (release.json lists the workbench), so it exists after the first promotion
 #     that carries the workbench. Its own named volume workbench-socket, apart from the test stack's.
+#   - the projects folder (goal CT, plan r22; Eric's go for phase 5, 2026-12-30): /var/mnt/disk2/dev/projects/deskpost-2
+#     at /projects, on the core alone, apart from the test site's. Made by hand by home-lab-admin, 10001:10001, mode 0750.
+#     Long form, so that a missing folder stops the start and is not made as root's. In no backup job of the server:
+#     Deskpost puts a zip of each project into Projects in its backup folder.
 # No secrets, no variables.
 x-defaults: &defaults
   user: "10001:10001"
@@ -58,6 +62,7 @@ services:
       DESKPOST_REPORTS: /reports
       DESKPOST_NTFY_PUBLIC: https://deskpost-notify.eric-post.com
       DESKPOST_BACKUPS: /backups
+      DESKPOST_PROJECTS: /projects
       DESKPOST_WORKBENCH_SOCKET: /workbench/private/programs.sock
     volumes:
       - /var/mnt/disk2/docker/deskpost-2/data:/data
@@ -65,6 +70,11 @@ services:
       - /var/mnt/nfs/nas-lab/backups/deskpost-2:/backups
       - workbench-socket:/workbench
       - keys:/keys
+      - type: bind
+        source: /var/mnt/disk2/dev/projects/deskpost-2
+        target: /projects
+        bind:
+          create_host_path: false
     ports: ["10.0.0.20:8095:8080"]
     healthcheck:
       test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
