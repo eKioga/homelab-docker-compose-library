@@ -27,6 +27,10 @@
 #   - the projects folder (goal CT, plan r22): /var/mnt/disk2/dev/projects/deskpost-2-test at /projects, on the core alone,
 #     apart from production's. Made by hand 2026-12-30 by home-lab-admin, 10001:10001, mode 0750. Long form, so that a
 #     missing folder stops the start and is not made as root's. In no backup job.
+#   - for goal CW's tests alone (phase 5), gone when they are done: the core trusts a made-up authority (NODE_EXTRA_CA_CERTS
+#     for Node; the image's own list with it added, for Git), so that it can reach the made-up Forgejo at
+#     https://10.0.0.20:8103. github.com and api.github.com lead the core alone to itself, where nothing answers, so that
+#     no try reaches the real GitHub by mistake.
 # No secrets.
 x-defaults: &defaults
   user: "10001:10001"
@@ -41,6 +45,7 @@ x-defaults: &defaults
 services:
   core:
     <<: *defaults
+    extra_hosts: ["github.com:127.0.0.1", "api.github.com:127.0.0.1"]
     image: forgejo.eric-post.com/kioga/deskpost-2-core:latest${PIN_CORE:-}
     mem_limit: 512m
     environment:
@@ -51,6 +56,7 @@ services:
       DESKPOST_SITE_LABEL: "Test site: scratch data"
       DESKPOST_BACKUPS: /backups
       DESKPOST_PROJECTS: /projects
+      NODE_EXTRA_CA_CERTS: /git-test/authority.crt
       DESKPOST_WORKBENCH_SOCKET: /workbench/private/programs.sock
     volumes:
       - /var/mnt/disk2/docker/deskpost-2-test/data:/data
@@ -61,6 +67,18 @@ services:
       - type: bind
         source: /var/mnt/disk2/dev/projects/deskpost-2-test
         target: /projects
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/mnt/disk2/dev/scratch/home-lab-admin/deskpost-2-made-up-forgejo/tls/ca.crt
+        target: /git-test/authority.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/mnt/disk2/dev/scratch/home-lab-admin/deskpost-2-made-up-forgejo/tls/trust-list.crt
+        target: /etc/ssl/certs/ca-certificates.crt
+        read_only: true
         bind:
           create_host_path: false
     ports: ["10.0.0.20:8098:8080"]
