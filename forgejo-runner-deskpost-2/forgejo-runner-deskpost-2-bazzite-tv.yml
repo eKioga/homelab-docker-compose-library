@@ -26,7 +26,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4"                       # the job itself gets 2 (options, below): with 3 or 4 a check is quicker, but Randy's voice starts later (timed 2027-01-02)
+          cpus: "4"                       # one whole check (8 ran out of memory at 6g). Randy's voice starts up to half a second later meanwhile: Eric's yes, 2027-01-02
           memory: 7g                      # one job of 6g + about 1 GB for dockerd
     cpu_shares: 256                       # a check gives way: every other container here has 1024
 
@@ -64,7 +64,7 @@ configs:
       container:
         network: ""
         privileged: false
-        options: "--memory=6g --memory-swap=6g --cpus=2"
+        options: "--memory=6g --memory-swap=6g --cpus=4"
         valid_volumes: []
         docker_host: "-"
         force_pull: false
