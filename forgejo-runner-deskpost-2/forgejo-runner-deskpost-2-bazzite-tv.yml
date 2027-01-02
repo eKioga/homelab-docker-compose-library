@@ -26,7 +26,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4"                       # one whole check. 2 took 21 to 28 minutes; 8 ran 7 test files at once, and 6g was too little (2027-01-01)
+          cpus: "4"                       # the job itself gets 2 (options, below): with 3 or 4 a check is quicker, but Randy's voice starts later (timed 2027-01-02)
           memory: 7g                      # one job of 6g + about 1 GB for dockerd
     cpu_shares: 256                       # a check gives way: every other container here has 1024
 
@@ -64,7 +64,7 @@ configs:
       container:
         network: ""
         privileged: false
-        options: "--memory=6g --memory-swap=6g --cpus=4"
+        options: "--memory=6g --memory-swap=6g --cpus=2"
         valid_volumes: []
         docker_host: "-"
         force_pull: false
