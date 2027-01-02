@@ -26,8 +26,9 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4"                       # two small jobs plus the daemon; the shared runner keeps its 12
-          memory: 7g                      # two jobs of 3g + about 1 GB for dockerd
+          cpus: "8"                       # one whole check (measured 2027-01-01: 21 to 28 minutes on 2); the shared runner keeps its 12
+          memory: 7g                      # one job of 6g + about 1 GB for dockerd
+    cpu_shares: 256                       # a check gives way: every other container here has 1024
 
   runner:
     image: data.forgejo.org/forgejo/runner:13
@@ -50,7 +51,7 @@ configs:
         level: info
       runner:
         file: /data/.runner
-        capacity: 2
+        capacity: 1
         timeout: 1h
         labels:
           - "deskpost-linux:docker://node:24-bookworm"
@@ -63,7 +64,7 @@ configs:
       container:
         network: ""
         privileged: false
-        options: "--memory=3g --memory-swap=3g --cpus=2"
+        options: "--memory=6g --memory-swap=6g --cpus=8"
         valid_volumes: []
         docker_host: "-"
         force_pull: false
